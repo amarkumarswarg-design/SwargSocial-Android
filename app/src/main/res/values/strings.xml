@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Swarg Social</string>
+    <string name="channel_calls_name">Incoming Calls</string>
+    <string name="channel_calls_desc">Full-screen incoming audio and video calls</string>
+    <string name="channel_messages_name">Chat Messages</string>
+    <string name="channel_messages_desc">New messages, voice notes and photos</string>
+</resources>

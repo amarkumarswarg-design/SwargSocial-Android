@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SwargSocial" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/swarg_bg</item>
+        <item name="android:statusBarColor">@color/swarg_bg</item>
+        <item name="android:navigationBarColor">@color/swarg_bg</item>
+        <item name="colorPrimary">@color/swarg_primary</item>
+        <item name="colorSurface">@color/swarg_surface</item>
+    </style>
+
+    <style name="Theme.SwargSocial.CallScreen" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/swarg_bg</item>
+        <item name="android:statusBarColor">@color/swarg_bg</item>
+        <item name="android:navigationBarColor">@color/swarg_bg</item>
+        <item name="android:windowShowWallpaper">false</item>
+    </style>
+</resources>
