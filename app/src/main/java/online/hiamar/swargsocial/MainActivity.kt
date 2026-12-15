@@ -53,6 +53,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var splashOverlay: LinearLayout
     private lateinit var offlineOverlay: LinearLayout
 
+    @Volatile private var pullRefreshAllowed: Boolean = true
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
 
@@ -121,7 +122,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         swipeRefresh.setOnChildScrollUpCallback { _, _ ->
-            webView.scrollY > 0
+            !pullRefreshAllowed || webView.scrollY > 0
         }
 
         setupWebView()
@@ -361,6 +362,12 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun checkForUpdates() {
             runOnUiThread { AppUpdater.checkForUpdates(this@MainActivity, manual = true) }
+        }
+
+        @JavascriptInterface
+        fun setPullRefreshEnabled(enabled: Boolean) {
+            pullRefreshAllowed = enabled
+            runOnUiThread { swipeRefresh.isEnabled = enabled }
         }
 
         @JavascriptInterface
