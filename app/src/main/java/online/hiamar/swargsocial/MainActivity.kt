@@ -13,6 +13,16 @@ import android.os.Environment
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.lifecycle.lifecycleScope
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -351,6 +361,64 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun checkForUpdates() {
             runOnUiThread { AppUpdater.checkForUpdates(this@MainActivity, manual = true) }
+        }
+
+        @JavascriptInterface
+        fun signInWithGoogle() {
+            runOnUiThread { launchNativeGoogleSignIn() }
+        }
+    }
+
+    private fun launchNativeGoogleSignIn() {
+        val webClientId = "435874105859-jv5hk1phl0s0d6qgoi78v4aviq1u58e6.apps.googleusercontent.com"
+        val credentialManager = CredentialManager.create(this)
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false)
+            .setServerClientId(webClientId)
+            .setAutoSelectEnabled(false)
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
+
+        lifecycleScope.launch {
+            try {
+                val result = credentialManager.getCredential(
+                    request = request,
+                    context = this@MainActivity
+                )
+                val cred = result.credential
+                if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    val googleCred = GoogleIdTokenCredential.createFrom(cred.data)
+                    val token = googleCred.idToken
+                    webView.evaluateJavascript(
+                        "window.onNativeGoogleToken && window.onNativeGoogleToken(${JSONObject.quote(token)});",
+                        null
+                    )
+                } else {
+                    webView.evaluateJavascript(
+                        "window.onNativeGoogleError && window.onNativeGoogleError('Unexpected Google credential type');",
+                        null
+                    )
+                }
+            } catch (e: GetCredentialCancellationException) {
+                webView.evaluateJavascript(
+                    "window.onNativeGoogleError && window.onNativeGoogleError('cancelled');",
+                    null
+                )
+            } catch (e: GetCredentialException) {
+                val msg = e.message ?: "Google Sign-In failed"
+                webView.evaluateJavascript(
+                    "window.onNativeGoogleError && window.onNativeGoogleError(${JSONObject.quote(msg)});",
+                    null
+                )
+            } catch (e: Exception) {
+                val msg = e.message ?: "Google Sign-In error"
+                webView.evaluateJavascript(
+                    "window.onNativeGoogleError && window.onNativeGoogleError(${JSONObject.quote(msg)});",
+                    null
+                )
+            }
         }
     }
 }
