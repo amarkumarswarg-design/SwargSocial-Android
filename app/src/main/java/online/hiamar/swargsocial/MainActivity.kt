@@ -335,7 +335,7 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript(
                     "(function(){ return (typeof window.swargHandleBack === 'function') ? window.swargHandleBack() : 'home'; })()"
                 ) { res ->
-                    val cleaned = res?.replace(""", "")?.trim() ?: "home"
+                    val cleaned = res?.trim()?.trim('"') ?: "home"
                     if (cleaned == "handled") {
                         return@evaluateJavascript
                     }
