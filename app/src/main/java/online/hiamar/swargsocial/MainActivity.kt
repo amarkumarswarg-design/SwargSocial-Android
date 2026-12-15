@@ -23,12 +23,15 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
@@ -77,6 +80,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        val rootContainer = findViewById<FrameLayout>(R.id.rootContainer)
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
         webView = findViewById(R.id.webView)
         swipeRefresh = findViewById(R.id.swipeRefresh)
         splashOverlay = findViewById(R.id.splashOverlay)
@@ -90,7 +100,15 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh.setColorSchemeResources(R.color.swarg_primary)
         swipeRefresh.setProgressBackgroundColorSchemeResource(R.color.swarg_surface)
         swipeRefresh.setOnRefreshListener {
-            webView.reload()
+            webView.evaluateJavascript(
+                "(function(){ if (typeof window.swargSoftRefresh === 'function') { window.swargSoftRefresh(); return 'soft'; } return 'hard'; })()"
+            ) { res ->
+                if (res != null && res.contains("soft")) {
+                    webView.postDelayed({ swipeRefresh.isRefreshing = false }, 700)
+                } else {
+                    webView.reload()
+                }
+            }
         }
         swipeRefresh.setOnChildScrollUpCallback { _, _ ->
             webView.scrollY > 0
@@ -142,7 +160,8 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = true
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = "$userAgentString SwargSocialAndroid/${BuildConfig.VERSION_NAME}"
+            val cleanUa = userAgentString.replace("; wv)", ")").replace("Version/4.0 ", "")
+            userAgentString = "$cleanUa SwargSocialAndroid/${BuildConfig.VERSION_NAME}"
         }
 
         webView.addJavascriptInterface(SwargNativeBridge(), "SwargNative")
@@ -169,8 +188,14 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
-                val host = uri.host ?: return false
-                if (host.endsWith("hiamar.online") || host.endsWith("cloudinary.com")) {
+                val host = (uri.host ?: "").lowercase()
+                if (host.endsWith("hiamar.online") ||
+                    host.endsWith("cloudinary.com") ||
+                    host.endsWith("firebaseapp.com") ||
+                    host.endsWith("accounts.google.com") ||
+                    host.endsWith("googleapis.com") ||
+                    host.endsWith("google.com")
+                ) {
                     return false
                 }
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
