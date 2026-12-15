@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var offlineOverlay: LinearLayout
 
     @Volatile private var pullRefreshAllowed: Boolean = true
+    private var lastBackPressMs: Long = 0L
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
 
@@ -331,11 +332,20 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                webView.evaluateJavascript(
+                    "(function(){ return (typeof window.swargHandleBack === 'function') ? window.swargHandleBack() : 'home'; })()"
+                ) { res ->
+                    val cleaned = res?.replace(""", "")?.trim() ?: "home"
+                    if (cleaned == "handled") {
+                        return@evaluateJavascript
+                    }
+                    val now = System.currentTimeMillis()
+                    if (now - lastBackPressMs < 2000L) {
+                        finish()
+                    } else {
+                        lastBackPressMs = now
+                        Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         })
