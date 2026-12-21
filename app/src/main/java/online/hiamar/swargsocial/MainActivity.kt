@@ -201,12 +201,13 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
                 val host = (uri.host ?: "").lowercase()
-                if (host.endsWith("hiamar.online") ||
-                    host.endsWith("cloudinary.com") ||
-                    host.endsWith("firebaseapp.com") ||
-                    host.endsWith("accounts.google.com") ||
-                    host.endsWith("googleapis.com") ||
-                    host.endsWith("google.com")
+                if (host == "hiamar.online" || host.endsWith(".hiamar.online") ||
+                    host == "swarg.space" || host.endsWith(".swarg.space") ||
+                    host.endsWith(".cloudinary.com") ||
+                    host.endsWith(".firebaseapp.com") ||
+                    host == "accounts.google.com" ||
+                    host.endsWith(".googleapis.com") ||
+                    host == "google.com" || host.endsWith(".google.com")
                 ) {
                     return false
                 }

@@ -28,7 +28,15 @@ class SwargFirebaseMessagingService : FirebaseMessagingService() {
                 val caller = data["callerName"] ?: data["title"] ?: "Swarg Social Call"
                 val callType = data["callType"] ?: "audio"
                 val callId = data["callId"] ?: ""
-                CallRingtoneService.startRinging(applicationContext, caller, callType, callId)
+                val username = data["callerUsername"] ?: ""
+                val ssn = data["callerSsn"] ?: ""
+                val avatar = data["callerAvatar"] ?: ""
+                val verified = data["callerVerified"].equals("true", ignoreCase = true)
+                val owner = data["callerOwner"].equals("true", ignoreCase = true)
+                CallRingtoneService.startRinging(
+                    applicationContext, caller, callType, callId,
+                    username, ssn, avatar, verified, owner
+                )
             }
             "call_ended" -> {
                 CallRingtoneService.stopRinging(applicationContext)
